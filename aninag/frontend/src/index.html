@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Aninag — Discover, log and remember films." />
+  <title>Aninag — Discover. Log. Remember.</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet" />
+
+  <style>
+  /* ═══════════════════════════════════════════════════
+     DESIGN TOKENS
+  ═══════════════════════════════════════════════════ */
+  :root {
+    --bg:       #070709;
+    --charcoal: #0f0f13;
+    --ash:      #18181f;
+    --smoke:    #2a2a35;
+    --mist:     #4a4a60;
+    --ghost:    #7a7a95;
+    --silver:   #b0b0c8;
+    --white:    #f0f0f8;
+    --accent:   #e8b84b;
+    --accent2:  #c9974a;
+    --danger:   #e8514b;
+    --success:  #4be891;
+    --glass-bg: rgba(15,15,19,0.82);
+    --glass-border: rgba(255,255,255,0.07);
+    --radius:   14px;
+    --radius-sm: 8px;
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-serif:   'DM Serif Display', serif;
+    --font-body:    'DM Sans', sans-serif;
+    --nav-h: 64px;
+    --ease: cubic-bezier(.4,0,.2,1);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--white);
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Film-grain overlay */
+  body::after {
+    content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.025;
+  }
+  img { display:block; max-width:100%; }
+  a   { color:inherit; text-decoration:none; }
+  button { cursor:pointer; border:none; background:none; font-family:inherit; color:inherit; }
+  input, textarea, select { font-family:inherit; }
+  ::-webkit-scrollbar { width:5px; }
+  ::-webkit-scrollbar-track { background:var(--charcoal); }
+  ::-webkit-scrollbar-thumb { background:var(--smoke); border-radius:3px; }
+
+  /* ── NAV ── */
+  #navbar {
+    position:fixed; top:0; left:0; right:0; z-index:200;
+    height:var(--nav-h);
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 40px;
+    background:rgba(7,7,9,0.85);
+    backdrop-filter:blur(24px) saturate(160%);
+    border-bottom:1px solid var(--glass-border);
+  }
+  .nav-logo {
+    font-family:var(--font-display); font-size:1.75rem;
+    letter-spacing:0.14em; color:var(--accent); cursor:pointer; user-select:none;
+  }
+  .nav-links { display:flex; align-items:center; gap:2px; }
+  .nav-link {
+    padding:7px 18px; border-radius:999px;
+    font-size:0.8rem; font-weight:500; letter-spacing:0.04em;
+    color:var(--ghost); cursor:pointer;
+    transition:color .2s var(--ease), background .2s var(--ease);
+  }
+  .nav-link:hover { color:var(--white); background:var(--ash); }
+  .nav-link.active { color:var(--accent); background:rgba(232,184,75,0.1); }
+  .nav-right { display:flex; align-items:center; gap:10px; }
+  .nav-search-wrap {
+    display:flex; align-items:center;
+    background:var(--ash); border:1px solid var(--smoke);
+    border-radius:999px; overflow:hidden;
+    transition:border-color .2s;
+  }
+  .nav-search-wrap:focus-within { border-color:var(--accent); }
+  .nav-search-input {
+    background:transparent; border:none; outline:none;
+    padding:8px 16px; font-size:0.8rem; color:var(--white);
+    width:170px; transition:width .25s var(--ease);
+  }
+  .nav-search-input:focus { width:230px; }
+  .nav-search-input::placeholder { color:var(--mist); }
+  .nav-search-btn {
+    padding:8px 16px; font-size:0.8rem; font-weight:600;
+    color:var(--accent); letter-spacing:0.04em;
+    border-left:1px solid var(--smoke);
+    transition:background .2s;
+  }
+  .nav-search-btn:hover { background:rgba(232,184,75,0.1); }
+
+  /* ── BUTTONS ── */
+  .btn-accent {
+    display:inline-flex; align-items:center;
+    padding:10px 24px; border-radius:999px;
+    background:var(--accent); color:var(--bg);
+    font-size:0.82rem; font-weight:700; letter-spacing:0.06em;
+    transition:opacity .2s, transform .15s;
+  }
+  .btn-accent:hover { opacity:.88; transform:translateY(-1px); }
+  .btn-ghost {
+    display:inline-flex; align-items:center;
+    padding:10px 24px; border-radius:999px;
+    background:transparent; color:var(--ghost);
+    border:1px solid var(--smoke);
+    font-size:0.82rem; font-weight:500;
+    transition:all .2s;
+  }
+  .btn-ghost:hover { color:var(--white); border-color:var(--silver); }
+  .btn-danger {
+    display:inline-flex; align-items:center;
+    padding:9px 20px; border-radius:999px;
+    background:rgba(232,81,75,0.1); color:var(--danger);
+    border:1px solid rgba(232,81,75,0.28);
+    font-size:0.82rem; font-weight:500;
+    transition:all .2s;
+  }
+  .btn-danger:hover { background:rgba(232,81,75,0.2); }
+
+  /* ── APP SHELL ── */
+  #app { position:relative; z-index:1; padding-top:var(--nav-h); min-height:100vh; }
+  .page { animation:pageFade .3s ease; }
+  @keyframes pageFade { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+
+  /* ── SPINNER ── */
+  .spin-wrap { display:flex; justify-content:center; align-items:center; padding:64px; }
+  .spinner {
+    width:34px; height:34px; border-radius:50%;
+    border:3px solid var(--smoke); border-top-color:var(--accent);
+    animation:spin .7s linear infinite;
+  }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  /* ═══════════ HOME ═══════════ */
+  .hero {
+    position:relative; overflow:hidden; min-height:580px;
+    display:flex; align-items:flex-end; padding:64px 48px;
+  }
+  .hero-bg {
+    position:absolute; inset:0;
+    background:linear-gradient(125deg,#0d0a1e 0%,#0a0a12 55%,#070709 100%);
+  }
+  .hero-bg-img {
+    position:absolute; inset:0; width:100%; height:100%;
+    object-fit:cover; opacity:.18; filter:saturate(.5);
+  }
+  .hero-vignette {
+    position:absolute; inset:0;
+    background:linear-gradient(to top,var(--bg) 0%,transparent 55%),
+               linear-gradient(to right,var(--bg) 0%,transparent 65%);
+  }
+  .hero-content { position:relative; z-index:2; max-width:640px; }
+  .hero-eyebrow {
+    font-size:.7rem; font-weight:700; letter-spacing:.2em;
+    color:var(--accent); text-transform:uppercase; margin-bottom:14px;
+  }
+  .hero-title {
+    font-family:var(--font-display);
+    font-size:clamp(3rem,9vw,6rem);
+    letter-spacing:.06em; line-height:.92; color:var(--white);
+    margin-bottom:18px;
+  }
+  .hero-sub {
+    font-family:var(--font-serif); font-style:italic;
+    font-size:1.05rem; color:var(--silver); line-height:1.65;
+    margin-bottom:32px;
+  }
+  .hero-btns { display:flex; gap:12px; flex-wrap:wrap; }
+
+  /* Section */
+  .section { padding:48px 48px; }
+  .sec-hdr { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:22px; }
+  .sec-title { font-family:var(--font-display); font-size:1.45rem; letter-spacing:.08em; }
+  .sec-link { font-size:.75rem; color:var(--ghost); cursor:pointer; transition:color .2s; }
+  .sec-link:hover { color:var(--accent); }
+  .divider { height:1px; background:var(--glass-border); margin:0 48px; }
+
+  /* Movie grid & card */
+  .movie-grid {
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(148px,1fr));
+    gap:14px;
+  }
+  .movie-card {
+    cursor:pointer; border-radius:var(--radius); overflow:hidden;
+    background:var(--charcoal); border:1px solid var(--glass-border);
+    transition:transform .22s var(--ease), box-shadow .22s var(--ease);
+    position:relative;
+  }
+  .movie-card:hover { transform:translateY(-5px); box-shadow:0 24px 56px rgba(0,0,0,.65); }
+  .movie-card:hover .mc-overlay { opacity:1; }
+  .mc-poster { width:100%; aspect-ratio:2/3; object-fit:cover; background:var(--ash); }
+  .mc-overlay {
+    position:absolute; inset:0;
+    background:linear-gradient(to top,rgba(7,7,9,.95) 0%,transparent 55%);
+    opacity:0; transition:opacity .22s; padding:12px;
+    display:flex; align-items:flex-end;
+  }
+  .mc-overlay-title { font-size:.75rem; font-weight:600; color:var(--white); line-height:1.3; }
+  .mc-info { padding:11px 12px; }
+  .mc-title { font-size:.78rem; font-weight:500; color:var(--white); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:3px; }
+  .mc-meta  { font-size:.68rem; color:var(--ghost); }
+  .mc-badge {
+    position:absolute; top:8px; right:8px;
+    background:var(--accent); color:var(--bg);
+    font-size:.58rem; font-weight:800; letter-spacing:.07em;
+    padding:3px 8px; border-radius:999px;
+  }
+
+  /* ═══════════ LEDGER ═══════════ */
+  .ledger-hdr {
+    padding:48px 48px 0; margin-bottom:28px;
+    display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:24px;
+  }
+  .page-eyebrow { font-size:.68rem; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:var(--accent); margin-bottom:8px; }
+  .page-h1 { font-family:var(--font-display); font-size:3rem; letter-spacing:.08em; }
+  .ledger-stats { display:flex; gap:28px; text-align:right; }
+  .ls-num { font-family:var(--font-display); font-size:2rem; letter-spacing:.06em; color:var(--accent); display:block; }
+  .ls-lbl { font-size:.68rem; color:var(--ghost); text-transform:uppercase; letter-spacing:.1em; }
+  .ledger-filters {
+    padding:0 48px 20px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  }
+  .filter-lbl { font-size:.68rem; color:var(--mist); text-transform:uppercase; letter-spacing:.1em; margin-right:4px; }
+  .filter-btn {
+    padding:6px 16px; border-radius:999px; border:1px solid var(--smoke);
+    font-size:.75rem; color:var(--ghost); cursor:pointer;
+    transition:all .2s;
+  }
+  .filter-btn:hover { color:var(--white); }
+  .filter-btn.active { color:var(--accent); border-color:var(--accent); background:rgba(232,184,75,.08); }
+  .ledger-list { padding:0 48px 64px; display:flex; flex-direction:column; gap:10px; }
+  .ledger-empty {
+    text-align:center; padding:80px 20px;
+    font-family:var(--font-serif); font-style:italic;
+    font-size:1.1rem; color:var(--mist);
+  }
+  .l-row {
+    display:flex; align-items:center; gap:18px;
+    background:var(--charcoal); border:1px solid var(--glass-border);
+    border-radius:var(--radius); padding:14px 18px;
+    transition:border-color .2s, background .2s;
+    animation:rowIn .28s ease both;
+  }
+  @keyframes rowIn { from{opacity:0;transform:translateY(7px)} to{opacity:1;transform:none} }
+  .l-row:hover { border-color:var(--smoke); background:var(--ash); }
+  .l-num { font-family:var(--font-display); font-size:1.05rem; color:var(--mist); width:26px; text-align:right; flex-shrink:0; }
+  .l-poster { width:40px; height:60px; border-radius:6px; object-fit:cover; background:var(--ash); flex-shrink:0; }
+  .l-body { flex:1; min-width:0; cursor:pointer; }
+  .l-title { font-size:.9rem; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:3px; }
+  .l-meta  { font-size:.7rem; color:var(--ghost); }
+  .l-right { display:flex; align-items:center; gap:14px; flex-shrink:0; }
+  .status-pill { padding:3px 10px; border-radius:999px; font-size:.62rem; font-weight:700; letter-spacing:.06em; }
+  .sp-watched  { background:rgba(75,232,145,.1); color:var(--success); border:1px solid rgba(75,232,145,.25); }
+  .sp-want     { background:rgba(75,145,232,.1); color:#4b91e8;         border:1px solid rgba(75,145,232,.25); }
+  .sp-rewatch  { background:rgba(232,184,75,.1); color:var(--accent);   border:1px solid rgba(232,184,75,.25); }
+  .l-rating { font-family:var(--font-display); font-size:1.1rem; color:var(--accent); min-width:32px; text-align:right; }
+  .l-icon-btn {
+    width:30px; height:30px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:.8rem; transition:background .2s;
+  }
+  .l-icon-btn:hover { background:var(--smoke); }
+  .l-icon-btn.del:hover { background:rgba(232,81,75,.18); color:var(--danger); }
+
+  /* ═══════════ SEARCH ═══════════ */
+  .search-page { padding:48px; }
+  .search-pg-title { font-family:var(--font-display); font-size:2.6rem; letter-spacing:.08em; margin-bottom:28px; }
+  .search-bar-lg { display:flex; gap:12px; margin-bottom:36px; }
+  .search-input-lg {
+    flex:1; background:var(--charcoal); border:1px solid var(--smoke);
+    border-radius:var(--radius); padding:14px 20px;
+    font-size:.95rem; color:var(--white); outline:none;
+    transition:border-color .2s;
+  }
+  .search-input-lg:focus { border-color:var(--accent); }
+  .search-input-lg::placeholder { color:var(--mist); }
+  .search-btn-lg {
+    padding:14px 28px; background:var(--accent); color:var(--bg);
+    border-radius:var(--radius); font-size:.9rem; font-weight:700;
+    letter-spacing:.04em; transition:opacity .2s;
+  }
+  .search-btn-lg:hover { opacity:.88; }
+  .results-label { font-size:.68rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--ghost); margin-bottom:16px; }
+
+  /* ═══════════ PROFILE ═══════════ */
+  .profile-page { padding:48px; }
+  .profile-card {
+    display:flex; align-items:center; gap:28px; margin-bottom:40px;
+    padding:28px 32px; background:var(--charcoal);
+    border:1px solid var(--glass-border); border-radius:var(--radius);
+  }
+  .profile-av {
+    width:76px; height:76px; border-radius:50%; flex-shrink:0;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-display); font-size:2.2rem; color:var(--bg);
+  }
+  .profile-name { font-family:var(--font-display); font-size:2rem; letter-spacing:.08em; margin-bottom:4px; }
+  .profile-sub  { font-size:.8rem; color:var(--ghost); }
+  .stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:40px; }
+  .stat-card {
+    background:var(--charcoal); border:1px solid var(--glass-border);
+    border-radius:var(--radius); padding:22px; text-align:center;
+  }
+  .stat-num { font-family:var(--font-display); font-size:2.2rem; letter-spacing:.06em; color:var(--accent); display:block; margin-bottom:4px; }
+  .stat-lbl { font-size:.68rem; color:var(--ghost); text-transform:uppercase; letter-spacing:.1em; }
+
+  /* ═══════════ MODAL ═══════════ */
+  #movie-modal {
+    position:fixed; inset:0; z-index:500;
+    display:none; align-items:center; justify-content:center; padding:20px;
+  }
+  #movie-modal.open { display:flex; }
+  #modal-backdrop {
+    position:absolute; inset:0;
+    background:rgba(7,7,9,.92); backdrop-filter:blur(14px);
+    cursor:pointer;
+  }
+  #modal-sheet {
+    position:relative; z-index:2;
+    width:100%; max-width:800px; max-height:92vh;
+    background:var(--charcoal); border:1px solid var(--smoke);
+    border-radius:20px; overflow-y:auto;
+    animation:sheetIn .3s var(--ease);
+  }
+  @keyframes sheetIn { from{opacity:0;transform:translateY(20px) scale(.97)} to{opacity:1;transform:none} }
+  .modal-banner { position:relative; height:220px; }
+  .modal-banner-img { width:100%; height:100%; object-fit:cover; object-position:center 30%; border-radius:20px 20px 0 0; }
+  .modal-banner-grad { position:absolute; bottom:0; left:0; right:0; height:140px; background:linear-gradient(to top,var(--charcoal),transparent); }
+  .modal-body { padding:0 32px 32px; }
+  .modal-top { display:flex; gap:24px; margin-top:-90px; position:relative; z-index:2; margin-bottom:22px; }
+  .modal-poster { width:115px; height:172px; border-radius:10px; object-fit:cover; flex-shrink:0; box-shadow:0 16px 48px rgba(0,0,0,.75); border:2px solid var(--smoke); background:var(--ash); }
+  .modal-info { padding-top:90px; flex:1; min-width:0; }
+  .modal-title { font-family:var(--font-display); font-size:2rem; letter-spacing:.06em; line-height:.95; margin-bottom:7px; }
+  .modal-meta  { font-size:.76rem; color:var(--ghost); margin-bottom:8px; }
+  .modal-tagline { font-family:var(--font-serif); font-style:italic; font-size:.88rem; color:var(--silver); }
+  .modal-overview { font-size:.84rem; line-height:1.8; color:var(--silver); margin-bottom:26px; border-top:1px solid var(--smoke); padding-top:20px; }
+  .modal-log-hdr { border-top:1px solid var(--smoke); padding-top:22px; }
+  .modal-log-title { font-family:var(--font-display); font-size:1.05rem; letter-spacing:.09em; color:var(--accent); margin-bottom:18px; }
+  .form-row { display:flex; gap:14px; margin-bottom:14px; flex-wrap:wrap; }
+  .form-group { display:flex; flex-direction:column; gap:6px; flex:1; min-width:140px; }
+  .form-label { font-size:.65rem; font-weight:700; letter-spacing:.13em; text-transform:uppercase; color:var(--ghost); }
+  .form-input,.form-select,.form-textarea {
+    background:var(--ash); border:1px solid var(--smoke);
+    border-radius:var(--radius-sm); padding:10px 14px;
+    font-size:.84rem; color:var(--white); outline:none; width:100%;
+    transition:border-color .2s;
+  }
+  .form-input:focus,.form-select:focus,.form-textarea:focus { border-color:var(--accent); }
+  .form-textarea { resize:vertical; min-height:76px; }
+  .form-select option { background:var(--ash); }
+  .star-row { display:flex; gap:3px; padding-top:4px; }
+  .star-btn {
+    font-size:1.25rem; color:var(--smoke); line-height:1;
+    transition:color .1s, transform .1s;
+  }
+  .star-btn.lit { color:var(--accent); }
+  .star-btn:hover { transform:scale(1.18); }
+  .modal-footer { display:flex; gap:10px; justify-content:flex-end; margin-top:22px; flex-wrap:wrap; }
+
+  /* ═══════════ TOAST ═══════════ */
+  #toast {
+    position:fixed; bottom:28px; left:50%;
+    transform:translateX(-50%) translateY(16px);
+    background:var(--charcoal); border:1px solid var(--smoke);
+    color:var(--white); padding:11px 24px; border-radius:999px;
+    font-size:.84rem; font-weight:500; white-space:nowrap;
+    z-index:1000; pointer-events:none;
+    opacity:0; transition:opacity .25s, transform .25s;
+    backdrop-filter:blur(12px);
+  }
+  #toast.show    { opacity:1; transform:translateX(-50%) translateY(0); }
+  #toast.success { border-color:rgba(75,232,145,.4); color:var(--success); }
+  #toast.error   { border-color:rgba(232,81,75,.4);  color:var(--danger); }
+
+  /* ═══════════ RESPONSIVE ═══════════ */
+  @media (max-width:700px) {
+    #navbar { padding:0 16px; }
+    .nav-links { display:none; }
+    .hero, .section, .ledger-hdr, .ledger-filters, .ledger-list, .search-page, .profile-page { padding-left:16px; padding-right:16px; }
+    .divider { margin:0 16px; }
+    .stats-grid { grid-template-columns:repeat(2,1fr); }
+    .modal-top { flex-direction:column; align-items:flex-start; }
+    .modal-info { padding-top:0; }
+    #modal-sheet { max-height:96vh; border-radius:14px; }
+  }
+  </style>
+</head>
+<body>
+
+<nav id="navbar"></nav>
+<div id="app"></div>
+
+<!-- Modal -->
+<div id="movie-modal" role="dialog" aria-modal="true" aria-label="Movie details">
+  <div id="modal-backdrop"></div>
+  <div id="modal-sheet"></div>
+</div>
+
+<!-- Toast -->
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   ANINAG — SINGLE-PAGE APPLICATION
+   No Supabase. All persistence via FastAPI + PostgreSQL.
+═══════════════════════════════════════════════════════════ */
+
+const AN = { Pages: {}, state: { logs: [], currentPage: 'home', starRating: 0 } };
+
+AN.CONFIG = { API_BASE: window.API_BASE || 'http://localhost:8000', USER: 'Lauren' };
+
+/* ── API ───────────────────────────────────────────────── */
+AN.API = {
+  b: AN.CONFIG.API_BASE,
+  async get(p)       { const r=await fetch(this.b+p); if(!r.ok)throw new Error(r.status); return r.json(); },
+  async post(p,d)    { const r=await fetch(this.b+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); const j=await r.json().catch(()=>({})); if(!r.ok)throw new Error(j.detail||r.status); return j; },
+  async put(p,d)     { const r=await fetch(this.b+p,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); if(!r.ok)throw new Error(r.status); return r.json(); },
+  async del(p)       { const r=await fetch(this.b+p,{method:'DELETE'}); if(!r.ok)throw new Error(r.status); },
+  getLogs()          { return this.get('/movies'); },
+  createLog(d)       { return this.post('/movies',d); },
+  updateLog(id,d)    { return this.put(`/movies/${id}`,d); },
+  deleteLog(id)      { return this.del(`/movies/${id}`); },
+  search(q)          { return this.get(`/search?q=${encodeURIComponent(q)}`); },
+};
+
+/* ── Toast ─────────────────────────────────────────────── */
+AN.Toast = { _t:null, show(msg,type='') { const el=document.getElementById('toast'); el.textContent=msg; el.className='show'+(type?' '+type:''); clearTimeout(this._t); this._t=setTimeout(()=>el.className='',3200); } };
+
+/* ── Helpers ───────────────────────────────────────────── */
+AN.img = (path, size='w342') => path ? `https://image.tmdb.org/t/p/${size}${path}` : `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='225'%3E%3Crect width='150' height='225' fill='%2318181f'/%3E%3Ctext x='75' y='118' text-anchor='middle' font-size='40' fill='%232a2a35'%3E🎬%3C/text%3E%3C/svg%3E`;
+AN.esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+AN.isLogged = id => AN.state.logs.some(l=>l.tmdb_id===id);
+AN.getLog   = id => AN.state.logs.find(l=>l.tmdb_id===id);
+
+AN.movieCard = (m, i=0) => {
+  const id = m.tmdb_id || m.id;
+  const logged = AN.isLogged(id);
+  const ms = JSON.stringify({id,tmdb_id:id,title:m.title,poster_path:m.poster_path||'',backdrop_path:m.backdrop_path||'',overview:m.overview||'',tagline:m.tagline||'',release_date:m.release_date||m.year||'',vote_average:m.vote_average||m.tmdb_rating||''});
+  return `<div class="movie-card" style="animation-delay:${i*.04}s" onclick='AN.Modal.open(${AN.esc(ms)})'>
+    <img class="mc-poster" src="${AN.img(m.poster_path)}" alt="${AN.esc(m.title)}" loading="lazy" onerror="this.src='${AN.img('')}'" />
+    <div class="mc-overlay"><div class="mc-overlay-title">${AN.esc(m.title)}</div></div>
+    ${logged?'<span class="mc-badge">LOGGED</span>':''}
+    <div class="mc-info">
+      <div class="mc-title">${AN.esc(m.title)}</div>
+      <div class="mc-meta">${String(m.release_date||m.year||'').slice(0,4)} · ★ ${m.vote_average?Number(m.vote_average).toFixed(1):'—'}</div>
+    </div>
+  </div>`;
+};
+
+/* ── Router ────────────────────────────────────────────── */
+AN.Router = {
+  async navigate(page, params={}) {
+    AN.state.currentPage = page;
+    AN.Nav.render();
+    const app = document.getElementById('app');
+    app.innerHTML = '<div class="spin-wrap"><div class="spinner"></div></div>';
+    try { AN.state.logs = await AN.API.getLogs(); } catch(e) { console.warn('Logs unavailable:', e.message); }
+    switch(page) {
+      case 'home':    app.innerHTML = AN.Pages.home();    AN.Home.loadTrending(); break;
+      case 'ledger':  app.innerHTML = AN.Pages.ledger();  break;
+      case 'search':  app.innerHTML = AN.Pages.search(params.q||''); if(params.q) AN.Search.run(params.q); break;
+      case 'profile': app.innerHTML = AN.Pages.profile(); break;
+      default:        app.innerHTML = AN.Pages.home();    AN.Home.loadTrending();
+    }
+  }
+};
+
+/* ── Nav ───────────────────────────────────────────────── */
+AN.Nav = {
+  render() {
+    const p = AN.state.currentPage;
+    document.getElementById('navbar').innerHTML = `
+      <span class="nav-logo" onclick="AN.Router.navigate('home')">ANINAG</span>
+      <div class="nav-links">
+        <span class="nav-link ${p==='home'?'active':''}"    onclick="AN.Router.navigate('home')">Home</span>
+        <span class="nav-link ${p==='ledger'?'active':''}"  onclick="AN.Router.navigate('ledger')">My Ledger</span>
+        <span class="nav-link ${p==='profile'?'active':''}" onclick="AN.Router.navigate('profile')">Profile</span>
+      </div>
+      <div class="nav-right">
+        <div class="nav-search-wrap">
+          <input class="nav-search-input" id="nsi" type="text" placeholder="Search films…"
+            onkeydown="if(event.key==='Enter'&&this.value.trim())AN.Router.navigate('search',{q:this.value.trim()})" />
+          <button class="nav-search-btn" onclick="var v=document.getElementById('nsi').value.trim();if(v)AN.Router.navigate('search',{q:v})">Go</button>
+        </div>
+      </div>`;
+  }
+};
+
+/* ── HOME ──────────────────────────────────────────────── */
+AN.Pages.home = () => `<div class="page">
+  <div class="hero">
+    <div class="hero-bg"><div class="hero-vignette"></div></div>
+    <div class="hero-content">
+      <div class="hero-eyebrow">Your Cinematic Ledger</div>
+      <h1 class="hero-title">ANINAG</h1>
+      <p class="hero-sub">Discover, log, and remember every film<br/>that has ever moved you.</p>
+      <div class="hero-btns">
+        <button class="btn-accent" onclick="AN.Router.navigate('search')">Discover Films</button>
+        <button class="btn-ghost"  onclick="AN.Router.navigate('ledger')">My Ledger (${AN.state.logs.length})</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="sec-hdr">
+      <div class="sec-title">TRENDING NOW</div>
+      <span class="sec-link" onclick="AN.Router.navigate('search')">See all →</span>
+    </div>
+    <div class="movie-grid" id="trending-grid"><div class="spin-wrap"><div class="spinner"></div></div></div>
+  </div>
+
+  ${AN.state.logs.length ? `
+  <div class="divider"></div>
+  <div class="section">
+    <div class="sec-hdr">
+      <div class="sec-title">RECENTLY LOGGED</div>
+      <span class="sec-link" onclick="AN.Router.navigate('ledger')">Full ledger →</span>
+    </div>
+    <div class="movie-grid">
+      ${AN.state.logs.slice(0,6).map((l,i)=>AN.movieCard({id:l.tmdb_id,tmdb_id:l.tmdb_id,title:l.title,poster_path:l.poster_path,release_date:l.year,vote_average:l.tmdb_rating},i)).join('')}
+    </div>
+  </div>` : ''}
+</div>`;
+
+AN.Home = {
+  async loadTrending() {
+    const grid = document.getElementById('trending-grid');
+    if (!grid) return;
+    try {
+      const res = await AN.API.search('popular 2024');
+      grid.innerHTML = res.slice(0,12).map((m,i)=>AN.movieCard(m,i)).join('');
+    } catch {
+      grid.innerHTML = `<p style="color:var(--ghost);font-size:.85rem;padding:20px;grid-column:1/-1">Start the backend to see trending films.</p>`;
+    }
+  }
+};
+
+/* ── LEDGER ────────────────────────────────────────────── */
+AN.Pages.ledger = () => {
+  const logs = AN.state.logs;
+  const rated = logs.filter(l=>l.user_rating).length;
+  const avg = rated ? (logs.filter(l=>l.user_rating).reduce((s,l)=>s+l.user_rating,0)/rated).toFixed(1) : '—';
+  return `<div class="page">
+    <div class="ledger-hdr">
+      <div><div class="page-eyebrow">Film Ledger</div><h1 class="page-h1">MY LOGS</h1></div>
+      <div class="ledger-stats">
+        <div><span class="ls-num">${logs.length}</span><span class="ls-lbl">Logged</span></div>
+        <div><span class="ls-num">${rated}</span><span class="ls-lbl">Rated</span></div>
+        <div><span class="ls-num">${avg}</span><span class="ls-lbl">Avg ★</span></div>
+      </div>
+    </div>
+    <div class="ledger-filters">
+      <span class="filter-lbl">Filter:</span>
+      <button class="filter-btn active" onclick="AN.Ledger.filter('all',this)">All</button>
+      <button class="filter-btn" onclick="AN.Ledger.filter('Watched',this)">Watched</button>
+      <button class="filter-btn" onclick="AN.Ledger.filter('Want to Watch',this)">Want to Watch</button>
+      <button class="filter-btn" onclick="AN.Ledger.filter('Rewatching',this)">Rewatching</button>
+    </div>
+    <div class="ledger-list" id="ledger-list">${AN.Ledger.rowsHTML(logs)}</div>
+  </div>`;
+};
+
+AN.Ledger = {
+  rowsHTML(logs) {
+    if (!logs.length) return `<div class="ledger-empty">Your ledger is empty.<br/>Discover a film and log it.</div>`;
+    return logs.map((l,i) => {
+      const sc = {Watched:'sp-watched','Want to Watch':'sp-want',Rewatching:'sp-rewatch'}[l.status]||'sp-watched';
+      const ms = JSON.stringify({id:l.tmdb_id,tmdb_id:l.tmdb_id,title:l.title,poster_path:l.poster_path||'',release_date:l.year||'',vote_average:l.tmdb_rating||''});
+      return `<div class="l-row" style="animation-delay:${i*.03}s">
+        <span class="l-num">${i+1}</span>
+        <img class="l-poster" src="${AN.img(l.poster_path,'w92')}" onerror="this.src='${AN.img('')}'" />
+        <div class="l-body" onclick='AN.Modal.open(${AN.esc(ms)})'>
+          <div class="l-title">${AN.esc(l.title)}</div>
+          <div class="l-meta">${l.year||''}${l.notes?' · '+AN.esc(l.notes.slice(0,50))+(l.notes.length>50?'…':''):''}</div>
+        </div>
+        <div class="l-right">
+          <span class="status-pill ${sc}">${AN.esc(l.status)}</span>
+          <span class="l-rating">${l.user_rating||'—'}</span>
+          <button class="l-icon-btn" onclick='AN.Modal.open(${AN.esc(ms)})' title="Edit">✏️</button>
+          <button class="l-icon-btn del" onclick="event.stopPropagation();AN.Ledger.delete(${l.id},'${AN.esc(l.title)}')" title="Remove">🗑️</button>
+        </div>
+      </div>`;
+    }).join('');
+  },
+  filter(val, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const f = val==='all' ? AN.state.logs : AN.state.logs.filter(l=>l.status===val);
+    document.getElementById('ledger-list').innerHTML = this.rowsHTML(f);
+  },
+  async delete(id, title) {
+    if (!confirm(`Remove "${title}" from your ledger?`)) return;
+    try {
+      await AN.API.deleteLog(id);
+      AN.state.logs = AN.state.logs.filter(l=>l.id!==id);
+      document.getElementById('ledger-list').innerHTML = this.rowsHTML(AN.state.logs);
+      AN.Toast.show(`🗑️ "${title}" removed`,'error');
+    } catch(e) { AN.Toast.show('❌ '+e.message,'error'); }
+  }
+};
+
+/* ── SEARCH ────────────────────────────────────────────── */
+AN.Pages.search = (q='') => `<div class="page search-page">
+  <div class="search-pg-title">DISCOVER FILMS</div>
+  <div class="search-bar-lg">
+    <input class="search-input-lg" id="sil" type="text" placeholder="Search any film, director, genre…" value="${AN.esc(q)}"
+      onkeydown="if(event.key==='Enter'&&this.value.trim())AN.Search.run(this.value.trim())" />
+    <button class="search-btn-lg" onclick="var v=document.getElementById('sil').value.trim();if(v)AN.Search.run(v)">Search</button>
+  </div>
+  <div id="results-label" class="results-label" style="display:none"></div>
+  <div class="movie-grid" id="search-grid"></div>
+</div>`;
+
+AN.Search = {
+  async run(q) {
+    const grid  = document.getElementById('search-grid');
+    const label = document.getElementById('results-label');
+    if (!grid) return;
+    grid.innerHTML = '<div class="spin-wrap" style="grid-column:1/-1"><div class="spinner"></div></div>';
+    if (label) { label.style.display='block'; label.textContent=`Results for "${q}"`; }
+    try {
+      const res = await AN.API.search(q);
+      grid.innerHTML = res.length
+        ? res.slice(0,18).map((m,i)=>AN.movieCard(m,i)).join('')
+        : `<p style="color:var(--ghost);padding:20px;grid-column:1/-1">No results found.</p>`;
+    } catch {
+      grid.innerHTML = `<p style="color:var(--danger);padding:20px;grid-column:1/-1">Search unavailable — is the backend running?</p>`;
+    }
+  }
+};
+
+/* ── PROFILE ───────────────────────────────────────────── */
+AN.Pages.profile = () => {
+  const logs    = AN.state.logs;
+  const watched = logs.filter(l=>l.status==='Watched').length;
+  const want    = logs.filter(l=>l.status==='Want to Watch').length;
+  const rated   = logs.filter(l=>l.user_rating).length;
+  const avg     = rated ? (logs.filter(l=>l.user_rating).reduce((s,l)=>s+l.user_rating,0)/rated).toFixed(1) : '—';
+  const top     = [...logs].filter(l=>l.user_rating).sort((a,b)=>b.user_rating-a.user_rating).slice(0,4);
+  return `<div class="page profile-page">
+    <div class="profile-card">
+      <div class="profile-av">${AN.CONFIG.USER[0]}</div>
+      <div>
+        <div class="profile-name">${AN.CONFIG.USER.toUpperCase()}</div>
+        <div class="profile-sub">Cinematic Ledger · Aninag</div>
+      </div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><span class="stat-num">${logs.length}</span><span class="stat-lbl">Logged</span></div>
+      <div class="stat-card"><span class="stat-num">${watched}</span><span class="stat-lbl">Watched</span></div>
+      <div class="stat-card"><span class="stat-num">${want}</span><span class="stat-lbl">Want to Watch</span></div>
+      <div class="stat-card"><span class="stat-num">${avg}</span><span class="stat-lbl">Avg Rating</span></div>
+    </div>
+    ${top.length ? `
+    <div class="sec-hdr" style="margin-bottom:16px"><div class="sec-title">TOP RATED</div></div>
+    <div class="movie-grid" style="margin-bottom:48px">
+      ${top.map((l,i)=>AN.movieCard({id:l.tmdb_id,tmdb_id:l.tmdb_id,title:l.title,poster_path:l.poster_path,release_date:l.year,vote_average:l.tmdb_rating},i)).join('')}
+    </div>` : ''}
+  </div>`;
+};
+
+/* ── MODAL ─────────────────────────────────────────────── */
+AN.Modal = {
+  cur: null,
+
+  open(raw) {
+    let m;
+    try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return; }
+    m.tmdb_id = m.tmdb_id || m.id;
+    this.cur = m;
+    const ex  = AN.getLog(m.tmdb_id);
+    AN.state.starRating = ex?.user_rating || 0;
+    const banner  = m.backdrop_path ? `<img class="modal-banner-img" src="${AN.img(m.backdrop_path,'w780')}" alt="" onerror="this.style.display='none'" />` : '';
+    const year    = String(m.release_date||m.year||'').slice(0,4);
+    const tmdbR   = m.vote_average ? Number(m.vote_average).toFixed(1) : '—';
+
+    document.getElementById('modal-sheet').innerHTML = `
+      <div class="modal-banner" style="${!m.backdrop_path?'background:var(--ash);border-radius:20px 20px 0 0':''}">${banner}<div class="modal-banner-grad"></div></div>
+      <div class="modal-body">
+        <div class="modal-top">
+          <img class="modal-poster" src="${AN.img(m.poster_path,'w342')}" alt="${AN.esc(m.title)}" onerror="this.src='${AN.img('')}'" />
+          <div class="modal-info">
+            <div class="modal-title">${AN.esc(m.title)}</div>
+            <div class="modal-meta">${year}${tmdbR!=='—'?' &nbsp;·&nbsp; ★ '+tmdbR+' TMDB':''}</div>
+            ${m.tagline?`<div class="modal-tagline">"${AN.esc(m.tagline)}"</div>`:''}
+          </div>
+        </div>
+        ${m.overview?`<div class="modal-overview">${AN.esc(m.overview)}</div>`:''}
+        <div class="modal-log-hdr">
+          <div class="modal-log-title">${ex?'✏️ EDIT LOG':'+ LOG THIS FILM'}</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Status</label>
+              <select class="form-select" id="m-status">
+                <option value="Watched"       ${ex?.status==='Watched'?'selected':''}>Watched</option>
+                <option value="Want to Watch" ${ex?.status==='Want to Watch'?'selected':''}>Want to Watch</option>
+                <option value="Rewatching"    ${ex?.status==='Rewatching'?'selected':''}>Rewatching</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Your Rating</label>
+              <div class="star-row" id="star-row">
+                ${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="star-btn ${n<=AN.state.starRating?'lit':''}" data-n="${n}"
+                  onmouseover="AN.Modal._hov(${n})" onmouseout="AN.Modal._unhov()"
+                  onclick="AN.Modal._rate(${n})">★</button>`).join('')}
+              </div>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:18px">
+            <label class="form-label">Notes</label>
+            <textarea class="form-textarea" id="m-notes" placeholder="Your thoughts…">${AN.esc(ex?.notes||'')}</textarea>
+          </div>
+          <div class="modal-footer">
+            ${ex?`<button class="btn-danger" onclick="AN.Modal.deleteLog()">Remove</button>`:''}
+            <button class="btn-ghost"  onclick="AN.Modal.close()">Cancel</button>
+            <button class="btn-accent" onclick="AN.Modal.save()">${ex?'Save Changes':'Log Film'}</button>
+          </div>
+        </div>
+      </div>`;
+
+    document.getElementById('movie-modal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  },
+
+  close() {
+    document.getElementById('movie-modal').classList.remove('open');
+    document.body.style.overflow = '';
+    this.cur = null; AN.state.starRating = 0;
+  },
+
+  _stars() { return document.querySelectorAll('#star-row .star-btn'); },
+  _hov(n)  { this._stars().forEach(b=>b.classList.toggle('lit',+b.dataset.n<=n)); },
+  _unhov() { this._stars().forEach(b=>b.classList.toggle('lit',+b.dataset.n<=AN.state.starRating)); },
+  _rate(n) { AN.state.starRating = AN.state.starRating===n?0:n; this._unhov(); },
+
+  _refresh() {
+    const app = document.getElementById('app');
+    switch(AN.state.currentPage) {
+      case 'home':    app.innerHTML=AN.Pages.home();    AN.Home.loadTrending(); break;
+      case 'ledger':  app.innerHTML=AN.Pages.ledger();  break;
+      case 'search':  app.innerHTML=AN.Pages.search();  break;
+      case 'profile': app.innerHTML=AN.Pages.profile(); break;
+    }
+  },
+
+  async save() {
+    const m  = this.cur;
+    const ex = AN.getLog(m.tmdb_id);
+    const payload = {
+      status:      document.getElementById('m-status').value,
+      notes:       document.getElementById('m-notes').value.trim(),
+      user_rating: AN.state.starRating || null,
+    };
+    try {
+      if (ex) {
+        const up = await AN.API.updateLog(ex.id, payload);
+        AN.state.logs = AN.state.logs.map(l=>l.id===ex.id?up:l);
+        AN.Toast.show('✅ Log updated','success');
+      } else {
+        const created = await AN.API.createLog({
+          tmdb_id:     m.tmdb_id,
+          title:       m.title,
+          year:        String(m.release_date||m.year||'').slice(0,4),
+          poster_path: m.poster_path||'',
+          tmdb_rating: m.vote_average ? String(Number(m.vote_average).toFixed(1)) : '',
+          ...payload,
+        });
+        AN.state.logs.unshift(created);
+        AN.Toast.show(`🎬 "${m.title}" logged!`,'success');
+      }
+      this.close();
+      this._refresh();
+    } catch(e) { AN.Toast.show('❌ '+e.message,'error'); }
+  },
+
+  async deleteLog() {
+    const ex = AN.getLog(this.cur.tmdb_id);
+    if (!ex || !confirm(`Remove "${this.cur.title}" from your ledger?`)) return;
+    try {
+      await AN.API.deleteLog(ex.id);
+      AN.state.logs = AN.state.logs.filter(l=>l.id!==ex.id);
+      this.close();
+      AN.Toast.show('🗑️ Entry removed','error');
+      this._refresh();
+    } catch(e) { AN.Toast.show('❌ '+e.message,'error'); }
+  },
+};
+
+document.getElementById('modal-backdrop').addEventListener('click', ()=>AN.Modal.close());
+
+/* ── BOOT ──────────────────────────────────────────────── */
+(async () => {
+  AN.Nav.render();
+  await AN.Router.navigate('home');
+})();
+</script>
+</body>
+</html>

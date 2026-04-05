@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aninag-config
+  namespace: aninag
+data:
+  # PostgreSQL connection settings (non-sensitive)
+  POSTGRES_DB:   "aninag_db"
+  POSTGRES_USER: "aninag"
+  POSTGRES_HOST: "postgres-service"
+  POSTGRES_PORT: "5432"
+
+  # Application settings
+  APP_ENV:       "production"
+  LOG_LEVEL:     "info"
+  TMDB_BASE_URL: "https://api.themoviedb.org/3"
